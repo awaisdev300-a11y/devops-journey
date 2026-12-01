@@ -252,3 +252,271 @@ Displays network adapters installed or recognized by Windows, including their na
 6. The routing table determines where network traffic should go.
 7. `ping` helps test network connectivity.
 8. The modern Linux networking utility is `ip`, rather than the legacy `ifconfig`.
+
+# Day 28 — IPv4, Private Ranges and Network Addressing
+
+## 1. Understanding IPv4
+
+IPv4 (Internet Protocol version 4) is a system used to identify network interfaces so devices can communicate with each other.
+
+An IPv4 address contains 32 bits, divided into four groups of 8 bits. Each group is called an octet.
+
+Example:
+
+192.168.56.101
+
+Each octet can have a decimal value between 0 and 255.
+
+### Binary and Decimal Conversion
+
+Computers work with binary numbers (0 and 1).
+
+The place values of an 8-bit binary number are:
+
+128, 64, 32, 16, 8, 4, 2, 1
+
+Examples:
+
+192 = 11000000
+168 = 10101000
+
+For 192:
+128 + 64 = 192
+
+For 168:
+128 + 32 + 8 = 168
+
+## 2. Network Prefixes and Subnet Masks
+
+An IP address has two important parts:
+
+- Network portion: identifies the network.
+- Host portion: identifies a device/interface within that network.
+
+A network prefix tells us how many bits belong to the network portion.
+
+Example:
+
+192.168.56.101/24
+
+The /24 means:
+- 24 bits belong to the network.
+- 8 bits remain for the host portion.
+- IPv4 has 32 bits in total.
+
+The /24 prefix is equivalent to this subnet mask:
+
+255.255.255.0
+
+For this example:
+- IP address: 192.168.56.101
+- Network address: 192.168.56.0
+- Subnet mask: 255.255.255.0
+- Prefix: /24
+
+A subnet mask is another way of showing which bits belong to the network and which belong to the host.
+
+CIDR (Classless Inter-Domain Routing) is the notation used to write network prefixes, such as /24 and /16.
+
+## 3. Private IPv4 Addresses (RFC1918)
+
+RFC1918 defines three ranges of private IPv4 addresses.
+
+These addresses are used inside private networks and are not normally directly routable across the public internet.
+
+The three ranges are:
+
+| Private range | CIDR notation |
+|---|---|
+| 10.0.0.0 - 10.255.255.255 | 10.0.0.0/8 |
+| 172.16.0.0 - 172.31.255.255 | 172.16.0.0/12 |
+| 192.168.0.0 - 192.168.255.255 | 192.168.0.0/16 |
+
+My Ubuntu VM uses two private IPv4 addresses:
+
+- 10.0.3.15
+- 192.168.56.101
+
+Both belong to RFC1918 private ranges.
+
+## 4. Loopback Address
+
+The IPv4 loopback address is:
+
+127.0.0.1
+
+Loopback means the computer communicating with itself.
+
+When an application connects to 127.0.0.1, it communicates with a service on the same machine.
+
+The hostname localhost normally refers to loopback addresses.
+
+## 5. Understanding 0.0.0.0
+
+When a service binds to 0.0.0.0, it listens on all available IPv4 network interfaces.
+
+Example:
+
+python3 -m http.server 8000 --bind 0.0.0.0
+
+This allows the Python web server to listen on more than just the loopback interface.
+
+0.0.0.0 is not the address we use in the browser to access the server.
+
+Actual access depends on the interface IP, firewall rules and network connectivity.
+
+## 6. Understanding IPv6
+
+IPv6 is a newer version of the Internet Protocol.
+
+Differences:
+
+- IPv4 uses 32-bit addresses.
+- IPv6 uses 128-bit addresses.
+- IPv6 addresses are written using hexadecimal numbers.
+- IPv6 has a much larger address space.
+
+Example IPv6 address:
+
+2001:db8::1
+
+My Ubuntu VM showed these types of IPv6 addresses:
+
+- ::1/128 — IPv6 loopback address.
+- fe80::... — link-local IPv6 address.
+- fd17:... — private IPv6 address (Unique Local Address).
+
+### Neighbor Discovery Protocol (NDP)
+
+IPv6 uses Neighbor Discovery Protocol to discover other devices on the same local network.
+
+It also helps with address resolution and router discovery.
+
+IPv6 uses NDP instead of IPv4's ARP for discovering neighboring devices.
+
+## 7. My Ubuntu Network Interfaces
+
+I inspected my network interfaces using:
+
+ip -br addr
+
+The command parts mean:
+
+- ip: Linux network management command.
+- -br: brief output.
+- addr: display network addresses.
+
+My VM had these interfaces:
+
+| Interface | IPv4 address | Purpose |
+|---|---|---|
+| enp0s3 | 10.0.3.15 | VirtualBox NAT |
+| enp0s8 | 192.168.56.101 | Host-only network |
+| lo | 127.0.0.1 | Loopback |
+
+### NAT Interface
+
+The enp0s3 interface uses 10.0.3.15.
+
+It allows my VM to communicate outside its own network through VirtualBox NAT.
+
+### Host-only Interface
+
+The enp0s8 interface uses 192.168.56.101.
+
+It allows communication between my Windows host and Ubuntu VM through the host-only network.
+
+## 8. Routing and Default Gateway
+
+I inspected the routing table using:
+
+ip route
+
+The routing table shows where Linux sends network traffic.
+
+My default gateway was:
+
+10.0.3.2
+
+A default gateway is the device or system that forwards traffic towards other networks when no more specific route is available.
+
+I also inspected IPv6 addresses using:
+
+ip -6 addr
+
+The -6 option tells the ip command to display IPv6 information.
+
+## 9. Understanding NAT
+
+NAT stands for Network Address Translation.
+
+It is a process in which network addresses are translated as traffic passes through a router or NAT system.
+
+VirtualBox NAT allows my Ubuntu VM to access external networks using a private IP address.
+
+My setup:
+
+Ubuntu VM:
+10.0.3.15
+
+VirtualBox NAT gateway:
+10.0.3.2
+
+Internet connection:
+Public IP address
+
+When my VM sends traffic to the internet, VirtualBox NAT translates the traffic so it can use the external network connection.
+
+### Private IP vs Public IP
+
+Private IP:
+- Used inside private networks.
+- Not normally directly reachable from the public internet.
+
+Public IP:
+- Used as an internet-facing address.
+- Can be seen by websites and external services receiving network requests.
+
+### My Practical NAT Test
+
+On Windows, I checked my public IP using a browser.
+
+On Ubuntu, I ran:
+
+curl -4 ifconfig.me
+
+Command explanation:
+
+- curl: makes a request to a website or server.
+- -4: use IPv4.
+- ifconfig.me: an external website that shows the IP address it sees.
+
+The public IP reported by Ubuntu matched the public IP shown on Windows.
+
+This confirmed that both were using the same public internet-facing IP at the time of the test.
+
+## 10. Commands Practiced
+
+| Command | Purpose |
+|---|---|
+| ip -br addr | Show a brief list of network interfaces and addresses |
+| ip route | Show the routing table |
+| ip -6 addr | Show IPv6 addresses |
+| curl -4 ifconfig.me | Check the public IPv4 address seen by an external website |
+
+## Day 28 Summary
+
+Today I learned:
+
+- IPv4 addresses contain 32 bits.
+- Each IPv4 octet contains 8 bits.
+- Network prefixes separate network bits from host bits.
+- /24 means 24 network bits and 8 host bits.
+- RFC1918 defines three private IPv4 ranges.
+- 127.0.0.1 is the IPv4 loopback address.
+- 0.0.0.0 can be used to listen on all IPv4 interfaces.
+- IPv6 uses 128-bit addresses and Neighbor Discovery Protocol.
+- My Ubuntu VM uses NAT and host-only network interfaces.
+- My VM and Windows host showed the same public IPv4 address.
+
+Day 28 completed.
